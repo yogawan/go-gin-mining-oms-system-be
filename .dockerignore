@@ -1,0 +1,19 @@
+# Git & CI
+.git
+.github
+.gitignore
+
+# Agent & editor metadata
+.agents
+.claude
+AGENTS.md
+skills-lock.json
+
+# Pre-built binaries & test artifacts
+bin/
+server
+coverage.out
+
+# Project documentation (OpenAPI spec in internal/docs/ is embedded via go:embed)
+docs/
+*.md

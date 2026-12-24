@@ -49,6 +49,13 @@
       "source": "Remy349/skills",
       "sourceType": "github"
     },
+    "multi-stage-dockerfile": {
+      "commit": "72b50b3a8e3730d0d4f715cb8202740894414f74",
+      "computedHash": "c74ad7dbfdc563e9a95308b7ff812882fa79872a097a2950c4f8346c815bdab6",
+      "skillPath": "skills/multi-stage-dockerfile/SKILL.md",
+      "source": "github/awesome-copilot",
+      "sourceType": "github"
+    },
     "scalar-api-reference": {
       "commit": "63c27efece3ddccbd467c90f7f662644d36d02f7",
       "computedHash": "b607848eb0a0ff986adfea2616e5491c8cddcfd587bd78779e64918653c506ff",
