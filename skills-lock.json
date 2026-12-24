@@ -1,0 +1,54 @@
+{
+  "skills": {
+    "golang-gin-api": {
+      "commit": "a11bdc95ed6e6e348efce2c8ae6ae9dacd18bf3d",
+      "computedHash": "59b4538c2b8894de33d45a9ff3c4ba6b5626a938079e7937d67bd6b623f01b67",
+      "skillPath": "skills/golang-gin-api/SKILL.md",
+      "source": "henriqueatila/golang-gin-best-practices",
+      "sourceType": "github"
+    },
+    "golang-gin-architect": {
+      "commit": "a11bdc95ed6e6e348efce2c8ae6ae9dacd18bf3d",
+      "computedHash": "aa8395eb0449ad0dbac30afa6bee6b9540cff9b8dc0af7495bda754b093b121d",
+      "skillPath": "skills/golang-gin-architect/SKILL.md",
+      "source": "henriqueatila/golang-gin-best-practices",
+      "sourceType": "github"
+    },
+    "golang-gin-auth": {
+      "commit": "a11bdc95ed6e6e348efce2c8ae6ae9dacd18bf3d",
+      "computedHash": "6d6d13bada260d25c9840cb48e957225ab8334a893b8c2e5a9b8ca5f5daeeb92",
+      "skillPath": "skills/golang-gin-auth/SKILL.md",
+      "source": "henriqueatila/golang-gin-best-practices",
+      "sourceType": "github"
+    },
+    "golang-gin-database": {
+      "commit": "a11bdc95ed6e6e348efce2c8ae6ae9dacd18bf3d",
+      "computedHash": "57a99541cae40e3af6e85d5a33efccd32328a92568493c904a6ae2f8e0005e44",
+      "skillPath": "skills/golang-gin-database/SKILL.md",
+      "source": "henriqueatila/golang-gin-best-practices",
+      "sourceType": "github"
+    },
+    "golang-gin-testing": {
+      "commit": "a11bdc95ed6e6e348efce2c8ae6ae9dacd18bf3d",
+      "computedHash": "e15f91d405cd7c477e9c20f67511ba10d19c8f27917d714a093d1bd9bac064d5",
+      "skillPath": "skills/golang-gin-testing/SKILL.md",
+      "source": "henriqueatila/golang-gin-best-practices",
+      "sourceType": "github"
+    },
+    "gorm-development": {
+      "commit": "9ff639b2e1dd11bd62fc10998d9b83098e2054a5",
+      "computedHash": "70ad8af7bef659393ddf5f3860ac14c7a89e8fc82708fa3004e03293b9e67db5",
+      "skillPath": "skills/gorm-development/SKILL.md",
+      "source": "go-gorm/gorm-skills",
+      "sourceType": "github"
+    },
+    "hexagonal-go": {
+      "commit": "5d9eae132afea72518ba0f1f41919f9e37964362",
+      "computedHash": "939af21674112f343a393e29ce1071f10ab9e841b552f84334b088a79d1085be",
+      "skillPath": "skills/hexagonal-go/SKILL.md",
+      "source": "Remy349/skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

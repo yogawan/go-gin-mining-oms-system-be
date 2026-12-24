@@ -1,0 +1,4 @@
+interface:
+  display_name: "GORM Application Development"
+  short_description: "Build and maintain Go applications with GORM"
+  default_prompt: "Use $gorm-development to implement or review this GORM feature, covering the affected models, data operations, migrations, and tests."
