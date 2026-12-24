@@ -55,6 +55,7 @@ jobs:
 
   test:
     name: Test
+    needs: lint
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
@@ -78,6 +79,7 @@ jobs:
 
   security:
     name: Vulnerability Check
+    needs: test
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
@@ -97,7 +99,7 @@ jobs:
 
   build:
     name: Build
-    needs: [lint, test]
+    needs: security
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code

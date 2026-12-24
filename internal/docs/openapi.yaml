@@ -1,0 +1,3480 @@
+openapi: 3.1.0
+info:
+  title: Mining OMS API
+  version: 0.1.0
+  description: |
+    Backend REST API contract for **Mining Operations Management System (Mining OMS)** (`go-gin-mining-oms-system-be`).
+
+    > **Status:** Endpoints under `/`, `/health`, `/docs`, and `/openapi.yaml` are live. Endpoints under `/api/v1/*` are the OpenAPI contract derived from the GORM domain models in `internal/domain/`.
+servers:
+  - url: /
+    description: Current server
+tags:
+  - name: System
+    description: Service metadata and health diagnostics (implemented)
+  - name: Auth
+    description: Authentication and current actor session
+  - name: Identity
+    description: Organizations, branches, users, roles, and permissions
+  - name: Inventory
+    description: Warehouses, products, stock balances, and immutable stock movements
+  - name: Procurement
+    description: Suppliers, purchase orders, and purchase receipts
+  - name: Operations
+    description: Mining production batches and targets
+  - name: Asset
+    description: Heavy equipment and maintenance schedules
+  - name: Finance
+    description: Operational expenses and revenues
+  - name: Workflow
+    description: Cross-module approval requests and decisions
+  - name: Audit
+    description: Immutable append-only system audit trail
+security:
+  - bearerAuth: []
+paths:
+  /:
+    get:
+      tags: [System]
+      security: []
+      summary: Service information
+      description: Returns an overview of the Mining OMS backend service and links to documentation and health endpoints.
+      operationId: getServiceInfo
+      responses:
+        '200':
+          description: Service metadata
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceInfoResponse'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /health:
+    get:
+      tags: [System]
+      security: []
+      summary: Health check
+      description: Returns the current health status, UTC timestamp, and uptime of the API server.
+      operationId: getHealth
+      responses:
+        '200':
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  # ==================== AUTH ====================
+  /api/v1/auth/login:
+    post:
+      tags: [Auth]
+      security: []
+      summary: Authenticate user
+      operationId: login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Authentication succeeded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthTokenResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /api/v1/auth/refresh:
+    post:
+      tags: [Auth]
+      security: []
+      summary: Refresh access token
+      operationId: refreshToken
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefreshTokenRequest'
+      responses:
+        '200':
+          description: Token refreshed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthTokenResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/v1/auth/me:
+    get:
+      tags: [Auth]
+      summary: Get current authenticated user
+      operationId: getCurrentUser
+      responses:
+        '200':
+          description: Current user profile
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  # ==================== IDENTITY ====================
+  /api/v1/organizations:
+    get:
+      tags: [Identity]
+      summary: List organizations
+      operationId: listOrganizations
+      parameters:
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/PerPageParam'
+        - $ref: '#/components/parameters/SearchParam'
+      responses:
+        '200':
+          description: Paginated list of organizations
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/PaginatedResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Organization'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags: [Identity]
+      summary: Create organization
+      operationId: createOrganization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateOrganizationRequest'
+      responses:
+        '201':
+          description: Organization created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Organization'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /api/v1/organizations/{id}:
+    parameters:
+      - $ref: '#/components/parameters/UUIDPathParam'
+    get:
+      tags: [Identity]
+      summary: Get organization by ID
+      operationId: getOrganization
+      responses:
+        '200':
+          description: Organization details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Organization'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      tags: [Identity]
+      summary: Update organization
+      operationId: updateOrganization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateOrganizationRequest'
+      responses:
+        '200':
+          description: Organization updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Organization'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    delete:
+      tags: [Identity]
+      summary: Soft-delete organization
+      operationId: deleteOrganization
+      responses:
+        '204':
+          description: Organization deleted
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/branches:
+    get:
+      tags: [Identity]
+      summary: List branches
+      operationId: listBranches
+      parameters:
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/PerPageParam'
+        - $ref: '#/components/parameters/SearchParam'
+      responses:
+        '200':
+          description: Paginated list of branches
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/PaginatedResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Branch'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags: [Identity]
+      summary: Create branch
+      operationId: createBranch
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateBranchRequest'
+      responses:
+        '201':
+          description: Branch created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Branch'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /api/v1/branches/{id}:
+    parameters:
+      - $ref: '#/components/parameters/UUIDPathParam'
+    get:
+      tags: [Identity]
+      summary: Get branch by ID
+      operationId: getBranch
+      responses:
+        '200':
+          description: Branch details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Branch'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      tags: [Identity]
+      summary: Update branch
+      operationId: updateBranch
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateBranchRequest'
+      responses:
+        '200':
+          description: Branch updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Branch'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [Identity]
+      summary: Soft-delete branch
+      operationId: deleteBranch
+      responses:
+        '204':
+          description: Branch deleted
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/users:
+    get:
+      tags: [Identity]
+      summary: List users
+      operationId: listUsers
+      parameters:
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/PerPageParam'
+        - $ref: '#/components/parameters/SearchParam'
+        - name: branch_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Paginated list of users
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/PaginatedResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/User'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags: [Identity]
+      summary: Create user
+      operationId: createUser
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateUserRequest'
+      responses:
+        '201':
+          description: User created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /api/v1/users/{id}:
+    parameters:
+      - $ref: '#/components/parameters/UUIDPathParam'
+    get:
+      tags: [Identity]
+      summary: Get user by ID
+      operationId: getUser
+      responses:
+        '200':
+          description: User details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      tags: [Identity]
+      summary: Update user
+      operationId: updateUser
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateUserRequest'
+      responses:
+        '200':
+          description: User updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [Identity]
+      summary: Soft-delete user
+      operationId: deleteUser
+      responses:
+        '204':
+          description: User deleted
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/users/{id}/roles:
+    parameters:
+      - $ref: '#/components/parameters/UUIDPathParam'
+    post:
+      tags: [Identity]
+      summary: Assign role to user
+      operationId: assignUserRole
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssignUserRoleRequest'
+      responses:
+        '201':
+          description: Role assigned
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserRole'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/roles:
+    get:
+      tags: [Identity]
+      summary: List roles
+      operationId: listRoles
+      parameters:
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/PerPageParam'
+      responses:
+        '200':
+          description: Paginated list of roles
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/PaginatedResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Role'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags: [Identity]
+      summary: Create role
+      operationId: createRole
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateRoleRequest'
+      responses:
+        '201':
+          description: Role created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Role'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /api/v1/roles/{id}:
+    parameters:
+      - $ref: '#/components/parameters/UUIDPathParam'
+    get:
+      tags: [Identity]
+      summary: Get role by ID
+      operationId: getRole
+      responses:
+        '200':
+          description: Role details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Role'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [Identity]
+      summary: Delete role (non-system roles only)
+      description: Protected system roles (`is_system = true`) cannot be deleted and return `403`.
+      operationId: deleteRole
+      responses:
+        '204':
+          description: Role deleted
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/roles/{id}/permissions:
+    parameters:
+      - $ref: '#/components/parameters/UUIDPathParam'
+    post:
+      tags: [Identity]
+      summary: Assign permission to role
+      operationId: assignRolePermission
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssignRolePermissionRequest'
+      responses:
+        '201':
+          description: Permission assigned to role
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RolePermission'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/permissions:
+    get:
+      tags: [Identity]
+      summary: List global system permissions
+      operationId: listPermissions
+      parameters:
+        - name: module
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: List of permissions
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Permission'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  # ==================== INVENTORY ====================
+  /api/v1/warehouses:
+    get:
+      tags: [Inventory]
+      summary: List warehouses
+      operationId: listWarehouses
+      parameters:
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/PerPageParam'
+        - name: branch_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Paginated list of warehouses
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/PaginatedResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Warehouse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags: [Inventory]
+      summary: Create warehouse
+      operationId: createWarehouse
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateWarehouseRequest'
+      responses:
+        '201':
+          description: Warehouse created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Warehouse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /api/v1/warehouses/{id}:
+    parameters:
+      - $ref: '#/components/parameters/UUIDPathParam'
+    get:
+      tags: [Inventory]
+      summary: Get warehouse by ID
+      operationId: getWarehouse
+      responses:
+        '200':
+          description: Warehouse details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Warehouse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      tags: [Inventory]
+      summary: Update warehouse
+      operationId: updateWarehouse
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateWarehouseRequest'
+      responses:
+        '200':
+          description: Warehouse updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Warehouse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [Inventory]
+      summary: Soft-delete warehouse
+      operationId: deleteWarehouse
+      responses:
+        '204':
+          description: Warehouse deleted
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/products:
+    get:
+      tags: [Inventory]
+      summary: List products
+      operationId: listProducts
+      parameters:
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/PerPageParam'
+        - $ref: '#/components/parameters/SearchParam'
+        - name: category
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Paginated list of products
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/PaginatedResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Product'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags: [Inventory]
+      summary: Create product
+      operationId: createProduct
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateProductRequest'
+      responses:
+        '201':
+          description: Product created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Product'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /api/v1/products/{id}:
+    parameters:
+      - $ref: '#/components/parameters/UUIDPathParam'
+    get:
+      tags: [Inventory]
+      summary: Get product by ID
+      operationId: getProduct
+      responses:
+        '200':
+          description: Product details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Product'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      tags: [Inventory]
+      summary: Update product
+      operationId: updateProduct
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateProductRequest'
+      responses:
+        '200':
+          description: Product updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Product'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [Inventory]
+      summary: Soft-delete product
+      operationId: deleteProduct
+      responses:
+        '204':
+          description: Product deleted
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/stock-balances:
+    get:
+      tags: [Inventory]
+      summary: List stock balances
+      operationId: listStockBalances
+      parameters:
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/PerPageParam'
+        - name: warehouse_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: product_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Paginated list of stock balances
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/PaginatedResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/StockBalance'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/v1/stock-movements:
+    get:
+      tags: [Inventory]
+      summary: List stock movements
+      operationId: listStockMovements
+      parameters:
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/PerPageParam'
+        - name: warehouse_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: product_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: movement_type
+          in: query
+          schema:
+            $ref: '#/components/schemas/MovementType'
+      responses:
+        '200':
+          description: Paginated stock movement ledger
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/PaginatedResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/StockMovement'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags: [Inventory]
+      summary: Record stock movement
+      description: Appends an immutable stock movement ledger entry and updates the corresponding stock balance.
+      operationId: createStockMovement
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateStockMovementRequest'
+      responses:
+        '201':
+          description: Stock movement recorded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StockMovement'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  # ==================== PROCUREMENT ====================
+  /api/v1/suppliers:
+    get:
+      tags: [Procurement]
+      summary: List suppliers
+      operationId: listSuppliers
+      parameters:
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/PerPageParam'
+        - $ref: '#/components/parameters/SearchParam'
+      responses:
+        '200':
+          description: Paginated list of suppliers
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/PaginatedResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Supplier'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags: [Procurement]
+      summary: Create supplier
+      operationId: createSupplier
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateSupplierRequest'
+      responses:
+        '201':
+          description: Supplier created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Supplier'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /api/v1/suppliers/{id}:
+    parameters:
+      - $ref: '#/components/parameters/UUIDPathParam'
+    get:
+      tags: [Procurement]
+      summary: Get supplier by ID
+      operationId: getSupplier
+      responses:
+        '200':
+          description: Supplier details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Supplier'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      tags: [Procurement]
+      summary: Update supplier
+      operationId: updateSupplier
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateSupplierRequest'
+      responses:
+        '200':
+          description: Supplier updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Supplier'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [Procurement]
+      summary: Soft-delete supplier
+      operationId: deleteSupplier
+      responses:
+        '204':
+          description: Supplier deleted
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/purchase-orders:
+    get:
+      tags: [Procurement]
+      summary: List purchase orders
+      operationId: listPurchaseOrders
+      parameters:
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/PerPageParam'
+        - name: status
+          in: query
+          schema:
+            $ref: '#/components/schemas/PurchaseOrderStatus'
+        - name: supplier_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Paginated list of purchase orders
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/PaginatedResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/PurchaseOrder'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags: [Procurement]
+      summary: Create purchase order
+      operationId: createPurchaseOrder
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreatePurchaseOrderRequest'
+      responses:
+        '201':
+          description: Purchase order created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PurchaseOrder'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /api/v1/purchase-orders/{id}:
+    parameters:
+      - $ref: '#/components/parameters/UUIDPathParam'
+    get:
+      tags: [Procurement]
+      summary: Get purchase order by ID
+      operationId: getPurchaseOrder
+      responses:
+        '200':
+          description: Purchase order details with items
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PurchaseOrder'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      tags: [Procurement]
+      summary: Update purchase order (draft/pending only)
+      operationId: updatePurchaseOrder
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdatePurchaseOrderRequest'
+      responses:
+        '200':
+          description: Purchase order updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PurchaseOrder'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/purchase-receipts:
+    get:
+      tags: [Procurement]
+      summary: List purchase receipts
+      operationId: listPurchaseReceipts
+      parameters:
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/PerPageParam'
+        - name: purchase_order_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Paginated list of purchase receipts
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/PaginatedResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/PurchaseReceipt'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags: [Procurement]
+      summary: Create purchase receipt
+      operationId: createPurchaseReceipt
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreatePurchaseReceiptRequest'
+      responses:
+        '201':
+          description: Purchase receipt created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PurchaseReceipt'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /api/v1/purchase-receipts/{id}:
+    parameters:
+      - $ref: '#/components/parameters/UUIDPathParam'
+    get:
+      tags: [Procurement]
+      summary: Get purchase receipt by ID
+      operationId: getPurchaseReceipt
+      responses:
+        '200':
+          description: Purchase receipt details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PurchaseReceipt'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  # ==================== OPERATIONS ====================
+  /api/v1/productions:
+    get:
+      tags: [Operations]
+      summary: List mining productions
+      operationId: listProductions
+      parameters:
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/PerPageParam'
+        - name: branch_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: status
+          in: query
+          schema:
+            $ref: '#/components/schemas/ProductionStatus'
+      responses:
+        '200':
+          description: Paginated list of productions
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/PaginatedResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Production'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags: [Operations]
+      summary: Create production batch
+      operationId: createProduction
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateProductionRequest'
+      responses:
+        '201':
+          description: Production created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Production'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /api/v1/productions/{id}:
+    parameters:
+      - $ref: '#/components/parameters/UUIDPathParam'
+    get:
+      tags: [Operations]
+      summary: Get production by ID
+      operationId: getProduction
+      responses:
+        '200':
+          description: Production details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Production'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      tags: [Operations]
+      summary: Update production batch
+      operationId: updateProduction
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateProductionRequest'
+      responses:
+        '200':
+          description: Production updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Production'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  # ==================== ASSET ====================
+  /api/v1/equipments:
+    get:
+      tags: [Asset]
+      summary: List heavy equipments
+      operationId: listEquipments
+      parameters:
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/PerPageParam'
+        - name: branch_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: status
+          in: query
+          schema:
+            $ref: '#/components/schemas/EquipmentStatus'
+      responses:
+        '200':
+          description: Paginated list of equipments
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/PaginatedResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Equipment'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags: [Asset]
+      summary: Register equipment
+      operationId: createEquipment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateEquipmentRequest'
+      responses:
+        '201':
+          description: Equipment registered
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Equipment'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /api/v1/equipments/{id}:
+    parameters:
+      - $ref: '#/components/parameters/UUIDPathParam'
+    get:
+      tags: [Asset]
+      summary: Get equipment by ID
+      operationId: getEquipment
+      responses:
+        '200':
+          description: Equipment details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Equipment'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      tags: [Asset]
+      summary: Update equipment
+      operationId: updateEquipment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateEquipmentRequest'
+      responses:
+        '200':
+          description: Equipment updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Equipment'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/maintenances:
+    get:
+      tags: [Asset]
+      summary: List equipment maintenances
+      operationId: listMaintenances
+      parameters:
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/PerPageParam'
+        - name: equipment_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: maintenance_type
+          in: query
+          schema:
+            $ref: '#/components/schemas/MaintenanceType'
+        - name: status
+          in: query
+          schema:
+            $ref: '#/components/schemas/MaintenanceStatus'
+      responses:
+        '200':
+          description: Paginated list of maintenances
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/PaginatedResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Maintenance'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags: [Asset]
+      summary: Schedule or record maintenance
+      operationId: createMaintenance
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateMaintenanceRequest'
+      responses:
+        '201':
+          description: Maintenance created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Maintenance'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /api/v1/maintenances/{id}:
+    parameters:
+      - $ref: '#/components/parameters/UUIDPathParam'
+    get:
+      tags: [Asset]
+      summary: Get maintenance by ID
+      operationId: getMaintenance
+      responses:
+        '200':
+          description: Maintenance details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Maintenance'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      tags: [Asset]
+      summary: Update maintenance
+      operationId: updateMaintenance
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateMaintenanceRequest'
+      responses:
+        '200':
+          description: Maintenance updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Maintenance'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  # ==================== FINANCE ====================
+  /api/v1/expenses:
+    get:
+      tags: [Finance]
+      summary: List expenses
+      operationId: listExpenses
+      parameters:
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/PerPageParam'
+        - name: branch_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: status
+          in: query
+          schema:
+            $ref: '#/components/schemas/ExpenseStatus'
+      responses:
+        '200':
+          description: Paginated list of expenses
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/PaginatedResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Expense'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags: [Finance]
+      summary: Create expense
+      operationId: createExpense
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateExpenseRequest'
+      responses:
+        '201':
+          description: Expense created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Expense'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /api/v1/expenses/{id}:
+    parameters:
+      - $ref: '#/components/parameters/UUIDPathParam'
+    get:
+      tags: [Finance]
+      summary: Get expense by ID
+      operationId: getExpense
+      responses:
+        '200':
+          description: Expense details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Expense'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      tags: [Finance]
+      summary: Update expense (draft/pending only)
+      operationId: updateExpense
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateExpenseRequest'
+      responses:
+        '200':
+          description: Expense updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Expense'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/revenues:
+    get:
+      tags: [Finance]
+      summary: List revenues
+      operationId: listRevenues
+      parameters:
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/PerPageParam'
+        - name: branch_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: status
+          in: query
+          schema:
+            $ref: '#/components/schemas/RevenueStatus'
+      responses:
+        '200':
+          description: Paginated list of revenues
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/PaginatedResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Revenue'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags: [Finance]
+      summary: Create revenue
+      operationId: createRevenue
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateRevenueRequest'
+      responses:
+        '201':
+          description: Revenue created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Revenue'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /api/v1/revenues/{id}:
+    parameters:
+      - $ref: '#/components/parameters/UUIDPathParam'
+    get:
+      tags: [Finance]
+      summary: Get revenue by ID
+      operationId: getRevenue
+      responses:
+        '200':
+          description: Revenue details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Revenue'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      tags: [Finance]
+      summary: Update revenue (draft/pending only)
+      operationId: updateRevenue
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateRevenueRequest'
+      responses:
+        '200':
+          description: Revenue updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Revenue'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  # ==================== WORKFLOW ====================
+  /api/v1/approvals:
+    get:
+      tags: [Workflow]
+      summary: List approval requests
+      operationId: listApprovals
+      parameters:
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/PerPageParam'
+        - name: status
+          in: query
+          schema:
+            $ref: '#/components/schemas/ApprovalStatus'
+        - name: reference_type
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Paginated list of approvals
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/PaginatedResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Approval'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags: [Workflow]
+      summary: Submit approval request
+      operationId: createApproval
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateApprovalRequest'
+      responses:
+        '201':
+          description: Approval request created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Approval'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /api/v1/approvals/{id}/approve:
+    parameters:
+      - $ref: '#/components/parameters/UUIDPathParam'
+    post:
+      tags: [Workflow]
+      summary: Approve request
+      operationId: approveRequest
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApprovalDecisionRequest'
+      responses:
+        '200':
+          description: Approval granted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Approval'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/v1/approvals/{id}/reject:
+    parameters:
+      - $ref: '#/components/parameters/UUIDPathParam'
+    post:
+      tags: [Workflow]
+      summary: Reject request
+      operationId: rejectRequest
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApprovalDecisionRequest'
+      responses:
+        '200':
+          description: Approval rejected
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Approval'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  # ==================== AUDIT ====================
+  /api/v1/audit-logs:
+    get:
+      tags: [Audit]
+      summary: List immutable audit logs
+      operationId: listAuditLogs
+      parameters:
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/PerPageParam'
+        - name: module
+          in: query
+          schema:
+            type: string
+        - name: action
+          in: query
+          schema:
+            type: string
+        - name: entity_type
+          in: query
+          schema:
+            type: string
+        - name: entity_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Paginated audit trail
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/PaginatedResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/AuditLog'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /api/v1/audit-logs/{id}:
+    parameters:
+      - $ref: '#/components/parameters/UUIDPathParam'
+    get:
+      tags: [Audit]
+      summary: Get audit log entry by ID
+      operationId: getAuditLog
+      responses:
+        '200':
+          description: Audit log details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditLog'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: JWT Bearer token for authenticated endpoints.
+  parameters:
+    UUIDPathParam:
+      name: id
+      in: path
+      required: true
+      description: Resource UUID
+      schema:
+        type: string
+        format: uuid
+    PageParam:
+      name: page
+      in: query
+      description: Page number (1..10000)
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 10000
+        default: 1
+    PerPageParam:
+      name: per_page
+      in: query
+      description: Items per page (1..100)
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+    SearchParam:
+      name: search
+      in: query
+      description: Case-insensitive search query
+      schema:
+        type: string
+  responses:
+    BadRequest:
+      description: Invalid request syntax or parameter format
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Unauthorized:
+      description: Missing or invalid authentication credentials
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Forbidden:
+      description: Authenticated actor lacks required permission or resource is protected
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    NotFound:
+      description: Requested resource was not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Conflict:
+      description: Resource conflict (duplicate code/number or invalid state transition)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    ValidationError:
+      description: Semantic or domain validation failed
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    InternalError:
+      description: Internal server error
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+
+  schemas:
+    # --- Common ---
+    ServiceInfoResponse:
+      type: object
+      required: [service, name, description, docs, openapi, health]
+      properties:
+        service:
+          type: string
+          example: go-gin-mining-oms-system-be
+        name:
+          type: string
+          example: Mining OMS API
+        description:
+          type: string
+          example: Backend REST API for Mining Operations Management System (Mining OMS).
+        docs:
+          type: string
+          example: /docs
+        openapi:
+          type: string
+          example: /openapi.yaml
+        health:
+          type: string
+          example: /health
+    HealthResponse:
+      type: object
+      required: [status, service, name, timestamp, uptime]
+      properties:
+        status:
+          type: string
+          example: ok
+        service:
+          type: string
+          example: go-gin-mining-oms-system-be
+        name:
+          type: string
+          example: Mining OMS API
+        timestamp:
+          type: string
+          format: date-time
+          example: '2026-12-24T08:35:00Z'
+        uptime:
+          type: string
+          example: 12.345s
+    ErrorResponse:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          example: VALIDATION_ERROR
+        message:
+          type: string
+          example: invalid input payload
+        details:
+          type: array
+          items:
+            type: object
+            properties:
+              field:
+                type: string
+              reason:
+                type: string
+    PaginationMeta:
+      type: object
+      required: [page, per_page, total, total_pages]
+      properties:
+        page:
+          type: integer
+          example: 1
+        per_page:
+          type: integer
+          example: 20
+        total:
+          type: integer
+          format: int64
+          example: 42
+        total_pages:
+          type: integer
+          example: 3
+    PaginatedResponse:
+      type: object
+      required: [meta]
+      properties:
+        meta:
+          $ref: '#/components/schemas/PaginationMeta'
+
+    # --- Auth ---
+    LoginRequest:
+      type: object
+      required: [organization_code, email, password]
+      properties:
+        organization_code:
+          type: string
+          example: PT-PASIR-JAYA
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          format: password
+    RefreshTokenRequest:
+      type: object
+      required: [refresh_token]
+      properties:
+        refresh_token:
+          type: string
+    AuthTokenResponse:
+      type: object
+      required: [access_token, refresh_token, token_type, expires_in, user]
+      properties:
+        access_token:
+          type: string
+        refresh_token:
+          type: string
+        token_type:
+          type: string
+          example: Bearer
+        expires_in:
+          type: integer
+          example: 3600
+        user:
+          $ref: '#/components/schemas/User'
+
+    # --- Identity ---
+    Organization:
+      type: object
+      required: [id, code, name, is_active, created_at, updated_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+          maxLength: 50
+        name:
+          type: string
+          maxLength: 150
+        legal_name:
+          type: string
+          maxLength: 200
+        email:
+          type: string
+          format: email
+        phone:
+          type: string
+          maxLength: 30
+        address:
+          type: string
+        is_active:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    CreateOrganizationRequest:
+      type: object
+      required: [code, name]
+      properties:
+        code:
+          type: string
+          maxLength: 50
+        name:
+          type: string
+          maxLength: 150
+        legal_name:
+          type: string
+          maxLength: 200
+        email:
+          type: string
+          format: email
+        phone:
+          type: string
+          maxLength: 30
+        address:
+          type: string
+        is_active:
+          type: boolean
+          default: true
+    UpdateOrganizationRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 150
+        legal_name:
+          type: string
+          maxLength: 200
+        email:
+          type: string
+          format: email
+        phone:
+          type: string
+          maxLength: 30
+        address:
+          type: string
+        is_active:
+          type: boolean
+
+    Branch:
+      type: object
+      required: [id, organization_id, code, name, is_active, created_at, updated_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        organization_id:
+          type: string
+          format: uuid
+        code:
+          type: string
+          maxLength: 50
+        name:
+          type: string
+          maxLength: 150
+        address:
+          type: string
+        is_active:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    CreateBranchRequest:
+      type: object
+      required: [code, name]
+      properties:
+        code:
+          type: string
+          maxLength: 50
+        name:
+          type: string
+          maxLength: 150
+        address:
+          type: string
+        is_active:
+          type: boolean
+          default: true
+    UpdateBranchRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 150
+        address:
+          type: string
+        is_active:
+          type: boolean
+
+    User:
+      type: object
+      required: [id, organization_id, name, email, is_active, created_at, updated_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        organization_id:
+          type: string
+          format: uuid
+        branch_id:
+          type: [string, 'null']
+          format: uuid
+        name:
+          type: string
+          maxLength: 150
+        email:
+          type: string
+          format: email
+        phone:
+          type: string
+          maxLength: 30
+        is_active:
+          type: boolean
+        last_login_at:
+          type: [string, 'null']
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    CreateUserRequest:
+      type: object
+      required: [name, email, password]
+      properties:
+        branch_id:
+          type: [string, 'null']
+          format: uuid
+        name:
+          type: string
+          maxLength: 150
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          format: password
+          minLength: 8
+        phone:
+          type: string
+          maxLength: 30
+        is_active:
+          type: boolean
+          default: true
+    UpdateUserRequest:
+      type: object
+      properties:
+        branch_id:
+          type: [string, 'null']
+          format: uuid
+        name:
+          type: string
+          maxLength: 150
+        phone:
+          type: string
+          maxLength: 30
+        is_active:
+          type: boolean
+
+    Role:
+      type: object
+      required: [id, name, code, is_system, created_at, updated_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        organization_id:
+          type: [string, 'null']
+          format: uuid
+        name:
+          type: string
+          maxLength: 100
+        code:
+          type: string
+          maxLength: 50
+        description:
+          type: string
+        is_system:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    CreateRoleRequest:
+      type: object
+      required: [name, code]
+      properties:
+        name:
+          type: string
+          maxLength: 100
+        code:
+          type: string
+          maxLength: 50
+        description:
+          type: string
+
+    Permission:
+      type: object
+      required: [id, code, name, module, created_at, updated_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+          maxLength: 100
+        name:
+          type: string
+          maxLength: 150
+        description:
+          type: string
+        module:
+          type: string
+          maxLength: 100
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    UserRole:
+      type: object
+      required: [id, user_id, role_id, created_at, updated_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        user_id:
+          type: string
+          format: uuid
+        role_id:
+          type: string
+          format: uuid
+        branch_id:
+          type: [string, 'null']
+          format: uuid
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    AssignUserRoleRequest:
+      type: object
+      required: [role_id]
+      properties:
+        role_id:
+          type: string
+          format: uuid
+        branch_id:
+          type: [string, 'null']
+          format: uuid
+
+    RolePermission:
+      type: object
+      required: [id, role_id, permission_id, created_at, updated_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        role_id:
+          type: string
+          format: uuid
+        permission_id:
+          type: string
+          format: uuid
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    AssignRolePermissionRequest:
+      type: object
+      required: [permission_id]
+      properties:
+        permission_id:
+          type: string
+          format: uuid
+
+    # --- Inventory ---
+    Warehouse:
+      type: object
+      required: [id, organization_id, branch_id, code, name, is_active, created_at, updated_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        organization_id:
+          type: string
+          format: uuid
+        branch_id:
+          type: string
+          format: uuid
+        code:
+          type: string
+          maxLength: 50
+        name:
+          type: string
+          maxLength: 150
+        location:
+          type: string
+          maxLength: 255
+        is_active:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    CreateWarehouseRequest:
+      type: object
+      required: [branch_id, code, name]
+      properties:
+        branch_id:
+          type: string
+          format: uuid
+        code:
+          type: string
+          maxLength: 50
+        name:
+          type: string
+          maxLength: 150
+        location:
+          type: string
+          maxLength: 255
+        is_active:
+          type: boolean
+          default: true
+    UpdateWarehouseRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 150
+        location:
+          type: string
+          maxLength: 255
+        is_active:
+          type: boolean
+
+    Product:
+      type: object
+      required: [id, organization_id, code, name, unit, is_active, created_at, updated_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        organization_id:
+          type: string
+          format: uuid
+        code:
+          type: string
+          maxLength: 50
+        name:
+          type: string
+          maxLength: 150
+        description:
+          type: string
+        category:
+          type: string
+          maxLength: 100
+        unit:
+          type: string
+          maxLength: 30
+          example: ton
+        is_active:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    CreateProductRequest:
+      type: object
+      required: [code, name, unit]
+      properties:
+        code:
+          type: string
+          maxLength: 50
+        name:
+          type: string
+          maxLength: 150
+        description:
+          type: string
+        category:
+          type: string
+          maxLength: 100
+        unit:
+          type: string
+          maxLength: 30
+        is_active:
+          type: boolean
+          default: true
+    UpdateProductRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 150
+        description:
+          type: string
+        category:
+          type: string
+          maxLength: 100
+        unit:
+          type: string
+          maxLength: 30
+        is_active:
+          type: boolean
+
+    StockBalance:
+      type: object
+      required: [id, organization_id, warehouse_id, product_id, quantity, reserved_quantity, created_at, updated_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        organization_id:
+          type: string
+          format: uuid
+        warehouse_id:
+          type: string
+          format: uuid
+        product_id:
+          type: string
+          format: uuid
+        quantity:
+          type: string
+          description: Decimal(18,4) on-hand quantity
+          example: '150.0000'
+        reserved_quantity:
+          type: string
+          description: Decimal(18,4) reserved quantity (must be <= quantity)
+          example: '25.0000'
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    MovementType:
+      type: string
+      enum: [in, out, adjustment, transfer_in, transfer_out, reserve, release]
+    StockMovement:
+      type: object
+      required: [id, organization_id, warehouse_id, product_id, movement_type, quantity, created_by, created_at, updated_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        organization_id:
+          type: string
+          format: uuid
+        warehouse_id:
+          type: string
+          format: uuid
+        product_id:
+          type: string
+          format: uuid
+        movement_type:
+          $ref: '#/components/schemas/MovementType'
+        quantity:
+          type: string
+          description: Decimal(18,4) movement quantity (non-zero; negative only allowed for adjustment)
+          example: '50.0000'
+        reference_type:
+          type: string
+          maxLength: 50
+        reference_id:
+          type: [string, 'null']
+          format: uuid
+        notes:
+          type: string
+        created_by:
+          type: string
+          format: uuid
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    CreateStockMovementRequest:
+      type: object
+      required: [warehouse_id, product_id, movement_type, quantity]
+      properties:
+        warehouse_id:
+          type: string
+          format: uuid
+        product_id:
+          type: string
+          format: uuid
+        movement_type:
+          $ref: '#/components/schemas/MovementType'
+        quantity:
+          type: string
+          example: '50.0000'
+        reference_type:
+          type: string
+          maxLength: 50
+        reference_id:
+          type: [string, 'null']
+          format: uuid
+        notes:
+          type: string
+
+    # --- Procurement ---
+    Supplier:
+      type: object
+      required: [id, organization_id, code, name, is_active, created_at, updated_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        organization_id:
+          type: string
+          format: uuid
+        code:
+          type: string
+          maxLength: 50
+        name:
+          type: string
+          maxLength: 150
+        email:
+          type: string
+          format: email
+        phone:
+          type: string
+          maxLength: 30
+        address:
+          type: string
+        is_active:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    CreateSupplierRequest:
+      type: object
+      required: [code, name]
+      properties:
+        code:
+          type: string
+          maxLength: 50
+        name:
+          type: string
+          maxLength: 150
+        email:
+          type: string
+          format: email
+        phone:
+          type: string
+          maxLength: 30
+        address:
+          type: string
+        is_active:
+          type: boolean
+          default: true
+    UpdateSupplierRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 150
+        email:
+          type: string
+          format: email
+        phone:
+          type: string
+          maxLength: 30
+        address:
+          type: string
+        is_active:
+          type: boolean
+
+    PurchaseOrderStatus:
+      type: string
+      enum: [draft, pending, approved, partially_received, received, cancelled]
+    PurchaseOrderItem:
+      type: object
+      required: [id, organization_id, purchase_order_id, product_id, quantity, unit_price, subtotal]
+      properties:
+        id:
+          type: string
+          format: uuid
+        organization_id:
+          type: string
+          format: uuid
+        purchase_order_id:
+          type: string
+          format: uuid
+        product_id:
+          type: string
+          format: uuid
+        quantity:
+          type: string
+          description: Decimal(18,4) > 0
+          example: '10.0000'
+        unit_price:
+          type: integer
+          format: int64
+          minimum: 0
+        subtotal:
+          type: integer
+          format: int64
+          minimum: 0
+        notes:
+          type: string
+    PurchaseOrder:
+      type: object
+      required: [id, organization_id, branch_id, supplier_id, po_number, order_date, status, subtotal, tax_amount, total_amount, created_by, created_at, updated_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        organization_id:
+          type: string
+          format: uuid
+        branch_id:
+          type: string
+          format: uuid
+        supplier_id:
+          type: string
+          format: uuid
+        po_number:
+          type: string
+          maxLength: 50
+        order_date:
+          type: string
+          format: date
+        expected_date:
+          type: [string, 'null']
+          format: date
+        status:
+          $ref: '#/components/schemas/PurchaseOrderStatus'
+        subtotal:
+          type: integer
+          format: int64
+          minimum: 0
+        tax_amount:
+          type: integer
+          format: int64
+          minimum: 0
+        total_amount:
+          type: integer
+          format: int64
+          minimum: 0
+        notes:
+          type: string
+        created_by:
+          type: string
+          format: uuid
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PurchaseOrderItem'
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    CreatePurchaseOrderItemRequest:
+      type: object
+      required: [product_id, quantity, unit_price]
+      properties:
+        product_id:
+          type: string
+          format: uuid
+        quantity:
+          type: string
+          example: '10.0000'
+        unit_price:
+          type: integer
+          format: int64
+          minimum: 0
+        notes:
+          type: string
+    CreatePurchaseOrderRequest:
+      type: object
+      required: [branch_id, supplier_id, po_number, order_date, items]
+      properties:
+        branch_id:
+          type: string
+          format: uuid
+        supplier_id:
+          type: string
+          format: uuid
+        po_number:
+          type: string
+          maxLength: 50
+        order_date:
+          type: string
+          format: date
+        expected_date:
+          type: [string, 'null']
+          format: date
+        tax_amount:
+          type: integer
+          format: int64
+          minimum: 0
+          default: 0
+        notes:
+          type: string
+        items:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/CreatePurchaseOrderItemRequest'
+    UpdatePurchaseOrderRequest:
+      type: object
+      properties:
+        expected_date:
+          type: [string, 'null']
+          format: date
+        tax_amount:
+          type: integer
+          format: int64
+          minimum: 0
+        status:
+          $ref: '#/components/schemas/PurchaseOrderStatus'
+        notes:
+          type: string
+
+    PurchaseReceiptStatus:
+      type: string
+      enum: [draft, received, cancelled]
+    PurchaseReceiptItem:
+      type: object
+      required: [id, organization_id, purchase_receipt_id, purchase_order_item_id, product_id, quantity_received]
+      properties:
+        id:
+          type: string
+          format: uuid
+        organization_id:
+          type: string
+          format: uuid
+        purchase_receipt_id:
+          type: string
+          format: uuid
+        purchase_order_item_id:
+          type: string
+          format: uuid
+        product_id:
+          type: string
+          format: uuid
+        quantity_received:
+          type: string
+          description: Decimal(18,4) > 0
+          example: '10.0000'
+        notes:
+          type: string
+    PurchaseReceipt:
+      type: object
+      required: [id, organization_id, purchase_order_id, warehouse_id, receipt_number, receipt_date, status, received_by, created_at, updated_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        organization_id:
+          type: string
+          format: uuid
+        purchase_order_id:
+          type: string
+          format: uuid
+        warehouse_id:
+          type: string
+          format: uuid
+        receipt_number:
+          type: string
+          maxLength: 50
+        receipt_date:
+          type: string
+          format: date
+        status:
+          $ref: '#/components/schemas/PurchaseReceiptStatus'
+        received_by:
+          type: string
+          format: uuid
+        notes:
+          type: string
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PurchaseReceiptItem'
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    CreatePurchaseReceiptItemRequest:
+      type: object
+      required: [purchase_order_item_id, product_id, quantity_received]
+      properties:
+        purchase_order_item_id:
+          type: string
+          format: uuid
+        product_id:
+          type: string
+          format: uuid
+        quantity_received:
+          type: string
+          example: '10.0000'
+        notes:
+          type: string
+    CreatePurchaseReceiptRequest:
+      type: object
+      required: [purchase_order_id, warehouse_id, receipt_number, receipt_date, items]
+      properties:
+        purchase_order_id:
+          type: string
+          format: uuid
+        warehouse_id:
+          type: string
+          format: uuid
+        receipt_number:
+          type: string
+          maxLength: 50
+        receipt_date:
+          type: string
+          format: date
+        notes:
+          type: string
+        items:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/CreatePurchaseReceiptItemRequest'
+
+    # --- Operations ---
+    ProductionStatus:
+      type: string
+      enum: [planned, in_progress, completed, cancelled]
+    Production:
+      type: object
+      required: [id, organization_id, branch_id, production_number, product_id, production_date, target_quantity, actual_quantity, unit, status, created_by, created_at, updated_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        organization_id:
+          type: string
+          format: uuid
+        branch_id:
+          type: string
+          format: uuid
+        production_number:
+          type: string
+          maxLength: 50
+        product_id:
+          type: string
+          format: uuid
+        production_date:
+          type: string
+          format: date
+        target_quantity:
+          type: string
+          description: Decimal(18,4) > 0
+          example: '500.0000'
+        actual_quantity:
+          type: string
+          description: Decimal(18,4) >= 0
+          example: '480.0000'
+        unit:
+          type: string
+          maxLength: 30
+          example: ton
+        status:
+          $ref: '#/components/schemas/ProductionStatus'
+        notes:
+          type: string
+        created_by:
+          type: string
+          format: uuid
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    CreateProductionRequest:
+      type: object
+      required: [branch_id, production_number, product_id, production_date, target_quantity, unit]
+      properties:
+        branch_id:
+          type: string
+          format: uuid
+        production_number:
+          type: string
+          maxLength: 50
+        product_id:
+          type: string
+          format: uuid
+        production_date:
+          type: string
+          format: date
+        target_quantity:
+          type: string
+          example: '500.0000'
+        actual_quantity:
+          type: string
+          example: '0.0000'
+        unit:
+          type: string
+          maxLength: 30
+        status:
+          $ref: '#/components/schemas/ProductionStatus'
+        notes:
+          type: string
+    UpdateProductionRequest:
+      type: object
+      properties:
+        target_quantity:
+          type: string
+        actual_quantity:
+          type: string
+        status:
+          $ref: '#/components/schemas/ProductionStatus'
+        notes:
+          type: string
+
+    # --- Asset ---
+    EquipmentStatus:
+      type: string
+      enum: [active, maintenance, inactive, retired]
+    Equipment:
+      type: object
+      required: [id, organization_id, branch_id, code, name, purchase_price, status, created_at, updated_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        organization_id:
+          type: string
+          format: uuid
+        branch_id:
+          type: string
+          format: uuid
+        code:
+          type: string
+          maxLength: 50
+        name:
+          type: string
+          maxLength: 150
+        category:
+          type: string
+          maxLength: 100
+        brand:
+          type: string
+          maxLength: 100
+        model:
+          type: string
+          maxLength: 100
+        serial_number:
+          type: string
+          maxLength: 100
+        purchase_date:
+          type: [string, 'null']
+          format: date
+        purchase_price:
+          type: integer
+          format: int64
+          minimum: 0
+        status:
+          $ref: '#/components/schemas/EquipmentStatus'
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    CreateEquipmentRequest:
+      type: object
+      required: [branch_id, code, name]
+      properties:
+        branch_id:
+          type: string
+          format: uuid
+        code:
+          type: string
+          maxLength: 50
+        name:
+          type: string
+          maxLength: 150
+        category:
+          type: string
+          maxLength: 100
+        brand:
+          type: string
+          maxLength: 100
+        model:
+          type: string
+          maxLength: 100
+        serial_number:
+          type: string
+          maxLength: 100
+        purchase_date:
+          type: [string, 'null']
+          format: date
+        purchase_price:
+          type: integer
+          format: int64
+          minimum: 0
+          default: 0
+        status:
+          $ref: '#/components/schemas/EquipmentStatus'
+    UpdateEquipmentRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 150
+        category:
+          type: string
+          maxLength: 100
+        status:
+          $ref: '#/components/schemas/EquipmentStatus'
+
+    MaintenanceType:
+      type: string
+      enum: [preventive, corrective, inspection, emergency]
+    MaintenanceStatus:
+      type: string
+      enum: [scheduled, in_progress, completed, cancelled]
+    Maintenance:
+      type: object
+      required: [id, organization_id, equipment_id, maintenance_number, maintenance_type, scheduled_date, cost, status, created_at, updated_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        organization_id:
+          type: string
+          format: uuid
+        equipment_id:
+          type: string
+          format: uuid
+        maintenance_number:
+          type: string
+          maxLength: 50
+        maintenance_type:
+          $ref: '#/components/schemas/MaintenanceType'
+        scheduled_date:
+          type: string
+          format: date
+        completed_date:
+          type: [string, 'null']
+          format: date
+        cost:
+          type: integer
+          format: int64
+          minimum: 0
+        status:
+          $ref: '#/components/schemas/MaintenanceStatus'
+        description:
+          type: string
+        notes:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    CreateMaintenanceRequest:
+      type: object
+      required: [equipment_id, maintenance_number, maintenance_type, scheduled_date]
+      properties:
+        equipment_id:
+          type: string
+          format: uuid
+        maintenance_number:
+          type: string
+          maxLength: 50
+        maintenance_type:
+          $ref: '#/components/schemas/MaintenanceType'
+        scheduled_date:
+          type: string
+          format: date
+        cost:
+          type: integer
+          format: int64
+          minimum: 0
+          default: 0
+        description:
+          type: string
+        notes:
+          type: string
+    UpdateMaintenanceRequest:
+      type: object
+      properties:
+        completed_date:
+          type: [string, 'null']
+          format: date
+        cost:
+          type: integer
+          format: int64
+          minimum: 0
+        status:
+          $ref: '#/components/schemas/MaintenanceStatus'
+        notes:
+          type: string
+
+    # --- Finance ---
+    ExpenseStatus:
+      type: string
+      enum: [draft, pending, approved, rejected, paid, cancelled]
+    Expense:
+      type: object
+      required: [id, organization_id, branch_id, expense_number, category, amount, expense_date, status, created_by, created_at, updated_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        organization_id:
+          type: string
+          format: uuid
+        branch_id:
+          type: string
+          format: uuid
+        expense_number:
+          type: string
+          maxLength: 50
+        category:
+          type: string
+          maxLength: 100
+        amount:
+          type: integer
+          format: int64
+          minimum: 1
+          description: Amount in smallest currency unit (e.g. Rupiah)
+        expense_date:
+          type: string
+          format: date
+        description:
+          type: string
+        status:
+          $ref: '#/components/schemas/ExpenseStatus'
+        created_by:
+          type: string
+          format: uuid
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    CreateExpenseRequest:
+      type: object
+      required: [branch_id, expense_number, category, amount, expense_date]
+      properties:
+        branch_id:
+          type: string
+          format: uuid
+        expense_number:
+          type: string
+          maxLength: 50
+        category:
+          type: string
+          maxLength: 100
+        amount:
+          type: integer
+          format: int64
+          minimum: 1
+        expense_date:
+          type: string
+          format: date
+        description:
+          type: string
+        status:
+          $ref: '#/components/schemas/ExpenseStatus'
+    UpdateExpenseRequest:
+      type: object
+      properties:
+        category:
+          type: string
+          maxLength: 100
+        amount:
+          type: integer
+          format: int64
+          minimum: 1
+        expense_date:
+          type: string
+          format: date
+        description:
+          type: string
+        status:
+          $ref: '#/components/schemas/ExpenseStatus'
+
+    RevenueStatus:
+      type: string
+      enum: [draft, pending, confirmed, rejected, cancelled]
+    Revenue:
+      type: object
+      required: [id, organization_id, branch_id, revenue_number, category, amount, revenue_date, status, created_by, created_at, updated_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        organization_id:
+          type: string
+          format: uuid
+        branch_id:
+          type: string
+          format: uuid
+        revenue_number:
+          type: string
+          maxLength: 50
+        category:
+          type: string
+          maxLength: 100
+        amount:
+          type: integer
+          format: int64
+          minimum: 1
+          description: Amount in smallest currency unit (e.g. Rupiah)
+        revenue_date:
+          type: string
+          format: date
+        description:
+          type: string
+        status:
+          $ref: '#/components/schemas/RevenueStatus'
+        created_by:
+          type: string
+          format: uuid
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    CreateRevenueRequest:
+      type: object
+      required: [branch_id, revenue_number, category, amount, revenue_date]
+      properties:
+        branch_id:
+          type: string
+          format: uuid
+        revenue_number:
+          type: string
+          maxLength: 50
+        category:
+          type: string
+          maxLength: 100
+        amount:
+          type: integer
+          format: int64
+          minimum: 1
+        revenue_date:
+          type: string
+          format: date
+        description:
+          type: string
+        status:
+          $ref: '#/components/schemas/RevenueStatus'
+    UpdateRevenueRequest:
+      type: object
+      properties:
+        category:
+          type: string
+          maxLength: 100
+        amount:
+          type: integer
+          format: int64
+          minimum: 1
+        revenue_date:
+          type: string
+          format: date
+        description:
+          type: string
+        status:
+          $ref: '#/components/schemas/RevenueStatus'
+
+    # --- Workflow ---
+    ApprovalStatus:
+      type: string
+      enum: [pending, approved, rejected, cancelled]
+    Approval:
+      type: object
+      required: [id, organization_id, reference_type, reference_id, requested_by, status, requested_at, created_at, updated_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        organization_id:
+          type: string
+          format: uuid
+        reference_type:
+          type: string
+          maxLength: 50
+          example: purchase_order
+        reference_id:
+          type: string
+          format: uuid
+        requested_by:
+          type: string
+          format: uuid
+        approved_by:
+          type: [string, 'null']
+          format: uuid
+        status:
+          $ref: '#/components/schemas/ApprovalStatus'
+        requested_at:
+          type: string
+          format: date-time
+        approved_at:
+          type: [string, 'null']
+          format: date-time
+        notes:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    CreateApprovalRequest:
+      type: object
+      required: [reference_type, reference_id]
+      properties:
+        reference_type:
+          type: string
+          maxLength: 50
+        reference_id:
+          type: string
+          format: uuid
+        notes:
+          type: string
+    ApprovalDecisionRequest:
+      type: object
+      properties:
+        notes:
+          type: string
+
+    # --- Audit ---
+    AuditLog:
+      type: object
+      required: [id, organization_id, action, module, entity_type, entity_id, created_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        organization_id:
+          type: string
+          format: uuid
+        user_id:
+          type: [string, 'null']
+          format: uuid
+        action:
+          type: string
+          maxLength: 100
+          example: create
+        module:
+          type: string
+          maxLength: 100
+          example: procurement
+        entity_type:
+          type: string
+          maxLength: 100
+          example: purchase_order
+        entity_id:
+          type: string
+          format: uuid
+        old_values:
+          type: [object, 'null']
+          additionalProperties: true
+        new_values:
+          type: [object, 'null']
+          additionalProperties: true
+        ip_address:
+          type: string
+          maxLength: 45
+        user_agent:
+          type: string
+        created_at:
+          type: string
+          format: date-time
