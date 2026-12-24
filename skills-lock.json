@@ -48,6 +48,20 @@
       "skillPath": "skills/hexagonal-go/SKILL.md",
       "source": "Remy349/skills",
       "sourceType": "github"
+    },
+    "scalar-api-reference": {
+      "commit": "63c27efece3ddccbd467c90f7f662644d36d02f7",
+      "computedHash": "b607848eb0a0ff986adfea2616e5491c8cddcfd587bd78779e64918653c506ff",
+      "skillPath": ".agents/skills/scalar-api-reference/SKILL.md",
+      "source": "scalar/scalar",
+      "sourceType": "github"
+    },
+    "scalar-docs": {
+      "commit": "63c27efece3ddccbd467c90f7f662644d36d02f7",
+      "computedHash": "a9dd44e1d091d81339d003808800332dfdcf523c93ade59c6df5285540dff0a2",
+      "skillPath": ".agents/skills/scalar-docs/SKILL.md",
+      "source": "scalar/scalar",
+      "sourceType": "github"
     }
   },
   "version": 2
