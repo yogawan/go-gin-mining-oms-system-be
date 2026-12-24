@@ -1,17 +1,23 @@
-// internal/domain/identity/role_permission.go
 package identity
 
 import (
-    "github.com/google/uuid"
-    "internal/platform/database"
+	"github.com/google/uuid"
+
+	"go-gin-mining-oms-system-be/internal/platform/database"
 )
 
+// RolePermission represents an explicit many-to-many assignment of a Permission to a Role.
 type RolePermission struct {
-    database.BaseModel
+	database.BaseModel
 
-    RoleID       uuid.UUID `gorm:"type:uuid;not null;uniqueIndex:idx_role_permission"`
-    PermissionID uuid.UUID `gorm:"type:uuid;not null;uniqueIndex:idx_role_permission"`
+	RoleID       uuid.UUID `gorm:"type:uuid;not null;index:idx_role_permissions_role_id;uniqueIndex:idx_role_permissions_role_perm,priority:1,where:deleted_at IS NULL"`
+	PermissionID uuid.UUID `gorm:"type:uuid;not null;index:idx_role_permissions_permission_id;uniqueIndex:idx_role_permissions_role_perm,priority:2,where:deleted_at IS NULL"`
 
-    Role       Role       `gorm:"foreignKey:RoleID"`
-    Permission Permission `gorm:"foreignKey:PermissionID"`
+	Role       Role       `gorm:"foreignKey:RoleID;references:ID;constraint:OnUpdate:CASCADE,OnDelete:CASCADE;"`
+	Permission Permission `gorm:"foreignKey:PermissionID;references:ID;constraint:OnUpdate:CASCADE,OnDelete:RESTRICT;"`
+}
+
+// TableName returns the database table name for RolePermission.
+func (RolePermission) TableName() string {
+	return "role_permissions"
 }
